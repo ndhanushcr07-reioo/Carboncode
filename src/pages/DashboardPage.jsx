@@ -4,6 +4,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { AlertCircle, ArrowUpRight, ArrowDownRight, Activity, Thermometer, Wind, AlertTriangle, History } from 'lucide-react';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
+import { usePlant } from '../context/PlantContext';
 
 const mockChartData = [
   { time: '00:00', co2: 420, baseline: 400 },
@@ -17,8 +18,24 @@ const mockChartData = [
 
 export default function DashboardPage() {
   const navigate = useNavigate();
+  const { selectedPlant } = usePlant();
   const [animated, setAnimated] = useState(false);
   const [recentSims, setRecentSims] = useState([]);
+
+  // Default plant data used when no specific plant is selected via map
+  const defaultPlant = { name: 'Ramagundam STPS', co2: 5200, efficiency: 35, power: 2600, risk: 'High' };
+  const plant = selectedPlant || defaultPlant;
+
+  // Generate mock chart data based on active plant CO2 baseline
+  const getMockChartData = (base) => [
+    { time: '00:00', co2: base - 10, baseline: base - 25 },
+    { time: '04:00', co2: base + 15, baseline: base - 25 },
+    { time: '08:00', co2: base + 85, baseline: base - 25 },
+    { time: '12:00', co2: base + 160, baseline: base - 25 },
+    { time: '16:00', co2: base + 120, baseline: base - 25 },
+    { time: '20:00', co2: base + 70, baseline: base - 25 },
+    { time: '24:00', co2: base + 40, baseline: base - 25 },
+  ];
 
   useEffect(() => {
     setAnimated(true);
@@ -39,7 +56,7 @@ export default function DashboardPage() {
     <div style={{ opacity: animated ? 1 : 0, transition: 'opacity 0.5s ease' }}>
       <div className="d-flex justify-between align-center" style={{ marginBottom: 'var(--spacing-5)' }}>
         <div>
-          <h1 className="h1">Plant Dashboard</h1>
+          <h1 className="h1">{plant.name}</h1>
           <p className="text-muted">Real-time overview of critical emissions and performance.</p>
         </div>
         <div className="d-flex gap-3">
@@ -50,10 +67,10 @@ export default function DashboardPage() {
 
       {/* Top Metrics Cards */}
       <div className="grid grid-cols-4" style={{ marginBottom: 'var(--spacing-5)' }}>
-        <MetricCard title="CO₂ Emissions" value="4,250" unit="tons" trend="+5.2%" isBad />
-        <MetricCard title="Power Generated" value="850" unit="MW" trend="+1.1%" />
-        <MetricCard title="Efficiency" value="38.5" unit="%" trend="-2.4%" isBad />
-        <MetricCard title="Intensity" value="0.95" unit="CO₂/MWh" badge="High Risk" badgeClass="badge-high" />
+        <MetricCard title="CO₂ Emissions" value={(selectedPlant?.co2 || 4250).toLocaleString()} unit="tons" trend="+5.2%" isBad />
+        <MetricCard title="Power Generated" value={selectedPlant?.power || 850} unit="MW" trend="+1.1%" />
+        <MetricCard title="Efficiency" value={selectedPlant?.efficiency || 38.5} unit="%" trend="-2.4%" isBad />
+        <MetricCard title="Risk Exposure" value={selectedPlant?.risk || 'High'} badge={selectedPlant?.risk || 'High'} badgeClass={`badge-${(selectedPlant?.risk || 'High').toLowerCase()}`} />
       </div>
 
       <div className="grid" style={{ gridTemplateColumns: '2fr 1fr', gap: 'var(--spacing-4)', marginBottom: 'var(--spacing-5)' }}>
@@ -62,8 +79,8 @@ export default function DashboardPage() {
           <h3 className="h3" style={{ marginBottom: 'var(--spacing-4)' }}>Emission Trend (24h)</h3>
           <div style={{ height: '300px', width: '100%' }}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={mockChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2a303c" vertical={false} />
+              <LineChart data={getMockChartData(selectedPlant?.co2 || 4250)}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="time" stroke="var(--text-secondary)" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="var(--text-secondary)" fontSize={12} tickLine={false} axisLine={false} />
                 <Tooltip 

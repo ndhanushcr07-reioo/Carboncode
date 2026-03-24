@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, LayoutDashboard, Map, Activity, Sliders, BarChart3, Wind } from 'lucide-react';
+import { LayoutDashboard, Map as MapIcon, Activity, Sliders, BarChart3, Wind } from 'lucide-react';
 import './Sidebar.css';
 
 export default function Sidebar() {
@@ -7,7 +7,7 @@ export default function Sidebar() {
 
   const navItems = [
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { name: 'Hotspot Map', path: '/hotspots', icon: Map },
+    { name: 'Component Hotspots', path: '/hotspots', icon: MapIcon },
     { name: 'Analysis', path: '/analysis', icon: Activity },
     { name: 'Simulation', path: '/simulation', icon: Sliders },
     { name: 'Results', path: '/results', icon: BarChart3 },

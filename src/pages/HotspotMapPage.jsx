@@ -1,17 +1,48 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ThermometerSun, Activity, Wind, Waves, ArrowRight, AlertTriangle } from 'lucide-react';
+import { ArrowRight, AlertTriangle, Activity, Flame, Settings, Wind } from 'lucide-react';
+import { usePlant } from '../context/PlantContext';
 
 const zones = [
-  { id: 'boiler', name: 'Boiler Area', status: 'High', color: 'var(--color-high)', icon: ThermometerSun, level: '850 tons CO₂/day', cause: 'Poor combustion efficiency, unburnt coal.', suggestion: 'Optimize air-fuel ratio immediately.', x: '25%', y: '30%', width: '180px', height: '180px' },
-  { id: 'flue', name: 'Chimney / Flue Gas', status: 'High', color: 'var(--color-high)', icon: Wind, level: '420 tons CO₂/day', cause: 'Scrubber system operating at 60% capacity.', suggestion: 'Run diagnostics on carbon scrubber.', x: '65%', y: '20%', width: '150px', height: '220px' },
-  { id: 'turbine', name: 'Turbine Area', status: 'Medium', color: 'var(--color-medium)', icon: Activity, level: '120 tons CO₂/day', cause: 'Minor steam leakage leading to heat loss.', suggestion: 'Schedule maintenance for next shift.', x: '45%', y: '50%', width: '160px', height: '140px' },
-  { id: 'cooling', name: 'Cooling Unit', status: 'Low', color: 'var(--color-low)', icon: Waves, level: '20 tons CO₂/day', cause: 'Normal operational emissions.', suggestion: 'Continue standard monitoring.', x: '75%', y: '60%', width: '140px', height: '140px' },
+  { 
+    id: 'boiler', 
+    name: 'Boiler / Furnace', 
+    status: 'High', 
+    color: 'var(--color-high)',
+    icon: Flame,
+    image: 'https://images.unsplash.com/photo-1563725624796-0c8dd827ed6f?auto=format&fit=crop&q=80&w=800', 
+    level: '850 tons CO₂/day', 
+    cause: 'Poor combustion efficiency, unburnt coal residue.', 
+    suggestion: 'Optimize air-fuel ratio immediately. Verify coal feed systems.'
+  },
+  { 
+    id: 'turbine', 
+    name: 'Steam Turbine', 
+    status: 'Medium', 
+    color: 'var(--color-medium)',
+    icon: Settings,
+    image: 'https://images.unsplash.com/photo-1537495329792-41ba24acdf2d?auto=format&fit=crop&q=80&w=800', 
+    level: '120 tons CO₂/day', 
+    cause: 'Minor steam leakage causing thermal energy loss.', 
+    suggestion: 'Schedule preventive maintenance for the next operational shift.'
+  },
+  { 
+    id: 'chimney', 
+    name: 'Flue Gas Stack', 
+    status: 'High',
+    color: 'var(--color-high)',
+    icon: Wind,
+    image: 'https://images.unsplash.com/photo-1611273426858-450d8e8115eb?auto=format&fit=crop&q=80&w=800', 
+    level: '420 tons CO₂/day', 
+    cause: 'Scrubber system operating below rated capacity.', 
+    suggestion: 'Run diagnostics on carbon scrubber modules urgently.'
+  }
 ];
 
 export default function HotspotMapPage() {
   const navigate = useNavigate();
-  const [selectedZone, setSelectedZone] = useState(zones[0]);
+  const { selectedPlant } = usePlant();
+  const [selectedZone, setSelectedZone] = useState(null);
   const [animated, setAnimated] = useState(false);
 
   useEffect(() => {
@@ -19,100 +50,110 @@ export default function HotspotMapPage() {
   }, []);
 
   return (
-    <div style={{ opacity: animated ? 1 : 0, transition: 'opacity 0.5s ease', height: '100%' }}>
-      <h1 className="h1" style={{ marginBottom: 'var(--spacing-2)' }}>Facility Hotspot Map</h1>
-      <p className="text-muted" style={{ marginBottom: 'var(--spacing-5)' }}>Interactive thermal and emission mapping of the power plant components.</p>
+    <div style={{ opacity: animated ? 1 : 0, transition: 'opacity 0.6s ease', height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ marginBottom: 'var(--spacing-4)' }}>
+        <h1 className="h1" style={{ marginBottom: 'var(--spacing-1)' }}>Component Hotspots</h1>
+        <p className="text-muted">
+          Active thermal anomaly detection. Select a component to view diagnostics and run simulations.
+        </p>
+      </div>
 
-      <div className="grid" style={{ gridTemplateColumns: '2fr 1fr', gap: 'var(--spacing-5)', height: 'min(600px, 70vh)' }}>
-        {/* Map Diagram container */}
-        <div className="card d-flex justify-center align-center" style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(circle at center, #1b232d 0%, var(--bg-card) 100%)' }}>
-          {/* Abstract Plant Background Lines */}
-          <div style={{ position: 'absolute', top: '10%', bottom: '10%', left: '35%', width: '4px', backgroundColor: 'var(--border-light)', zIndex: 0 }} />
-          <div style={{ position: 'absolute', top: '40%', right: '25%', left: '35%', height: '4px', backgroundColor: 'var(--border-light)', zIndex: 0 }} />
-          
+      <div className="grid" style={{ gridTemplateColumns: selectedZone ? '2fr 1.2fr' : '1fr', gap: 'var(--spacing-5)', flex: 1 }}>
+        
+        {/* Left Side: Card Grid */}
+        <div className={`grid ${selectedZone ? 'grid-cols-2' : 'grid-cols-3'}`} style={{ gap: 'var(--spacing-4)', alignContent: 'start' }}>
           {zones.map((zone) => {
-            const isSelected = selectedZone.id === zone.id;
-            const glowColor = zone.color.replace(')', ', 0.3)').replace('rgb', 'rgba').replace('var(--color-high)', 'rgba(248, 81, 73, 0.4)').replace('var(--color-medium)', 'rgba(210, 153, 34, 0.4)').replace('var(--color-low)', 'rgba(46, 160, 67, 0.4)');
-
+            const isSelected = selectedZone?.id === zone.id;
+            const Icon = zone.icon;
+            
             return (
               <div
                 key={zone.id}
                 onClick={() => setSelectedZone(zone)}
-                className="glass-panel d-flex justify-center align-center"
+                className="card"
                 style={{
-                  position: 'absolute',
-                  left: zone.x,
-                  top: zone.y,
-                  width: zone.width,
-                  height: zone.height,
                   cursor: 'pointer',
-                  flexDirection: 'column',
-                  gap: '10px',
-                  border: isSelected ? `2px solid ${zone.color}` : `1px solid var(--border-light)`,
-                  boxShadow: isSelected ? `0 0 20px ${glowColor}` : 'none',
-                  transform: isSelected ? 'scale(1.05) translateX(-50%)' : 'scale(1) translateX(-50%)',
-                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                  zIndex: isSelected ? 10 : 1,
-                  backgroundColor: isSelected ? 'rgba(21, 27, 34, 0.9)' : 'var(--bg-card-glass)',
+                  padding: 0,
+                  overflow: 'hidden',
+                  border: isSelected ? `2px solid ${zone.color}` : '1px solid var(--border-light)',
+                  boxShadow: isSelected ? `0 0 0 4px ${zone.color === 'var(--color-high)' ? 'rgba(239,68,68,0.12)' : 'rgba(245,158,11,0.12)'}` : 'var(--shadow-card)',
+                  transform: isSelected ? 'translateY(-4px)' : 'none',
+                  transition: 'all 0.3s ease'
                 }}
               >
-                <zone.icon size={32} color={zone.color} />
-                <div style={{ fontWeight: 600, fontSize: '0.9rem', color: isSelected ? '#fff' : 'var(--text-primary)' }}>{zone.name}</div>
-                <div className={`badge badge-${zone.status.toLowerCase()}`}>{zone.status}</div>
+                <div style={{ height: selectedZone ? '140px' : '200px', width: '100%', position: 'relative' }}>
+                  <img src={zone.image} alt={zone.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 60%)' }} />
+                  {/* Icon badge */}
+                  <div style={{ position: 'absolute', top: '12px', left: '12px', backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: '8px', padding: '6px 8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Icon size={16} color={zone.color} />
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#1e293b' }}>{zone.name}</span>
+                  </div>
+                  {/* Status dot */}
+                  <div style={{ position: 'absolute', bottom: '12px', right: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: zone.color, boxShadow: `0 0 8px ${zone.color}` }} />
+                    <span className={`badge badge-${zone.status.toLowerCase()}`} style={{ fontSize: '0.7rem', padding: '3px 8px' }}>{zone.status}</span>
+                  </div>
+                </div>
+                {!selectedZone && (
+                  <div style={{ padding: 'var(--spacing-3)' }}>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{zone.level}</div>
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
 
-        {/* Info Panel */}
-        <div className="card d-flex" style={{ flexDirection: 'column' }}>
-          <div style={{ borderBottom: '1px solid var(--border-light)', paddingBottom: 'var(--spacing-3)', marginBottom: 'var(--spacing-4)' }}>
-            <div className="d-flex align-center gap-3" style={{ marginBottom: 'var(--spacing-3)' }}>
-              <div style={{ padding: '12px', borderRadius: '12px', backgroundColor: 'rgba(255,255,255,0.05)' }}>
-                <selectedZone.icon size={28} color={selectedZone.color} />
-              </div>
+        {/* Right Side: Info Panel */}
+        {selectedZone && (
+          <div className="card animate-fade-in d-flex flex-column" style={{ position: 'relative', overflow: 'hidden', padding: 'var(--spacing-5)' }}>
+            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', backgroundColor: selectedZone.color }} />
+            
+            <div className="d-flex align-center gap-2" style={{ marginBottom: 'var(--spacing-1)' }}>
+              <selectedZone.icon size={22} color={selectedZone.color} />
+              <h2 className="h2" style={{ margin: 0 }}>{selectedZone.name}</h2>
+            </div>
+            <div style={{ marginBottom: 'var(--spacing-4)' }}>
+              <span className={`badge badge-${selectedZone.status.toLowerCase()}`}>
+                {selectedZone.status} Anomaly Detected
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-4)', flex: 1 }}>
               <div>
-                <h3 className="h3" style={{ marginBottom: 0 }}>{selectedZone.name}</h3>
-                <span className={`badge badge-${selectedZone.status.toLowerCase()}`} style={{ marginTop: '4px' }}>
-                  {selectedZone.status} Emission
-                </span>
+                <div className="text-muted" style={{ marginBottom: '4px', fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Recorded Outflow</div>
+                <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>{selectedZone.level}</div>
+              </div>
+
+              <div style={{ backgroundColor: 'rgba(239, 68, 68, 0.04)', border: '1px solid rgba(239, 68, 68, 0.12)', padding: 'var(--spacing-3)', borderRadius: 'var(--radius-md)' }}>
+                <div className="d-flex align-center gap-2" style={{ color: 'var(--color-high)', marginBottom: '8px', fontWeight: 600, fontSize: '0.9rem' }}>
+                  <AlertTriangle size={15} /> Diagnostic Cause
+                </div>
+                <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+                  {selectedZone.cause}
+                </div>
+              </div>
+
+              <div style={{ backgroundColor: 'rgba(16, 185, 129, 0.04)', border: '1px solid rgba(16, 185, 129, 0.12)', padding: 'var(--spacing-3)', borderRadius: 'var(--radius-md)' }}>
+                <div className="d-flex align-center gap-2" style={{ color: 'var(--color-low)', marginBottom: '8px', fontWeight: 600, fontSize: '0.9rem' }}>
+                  <Activity size={15} /> Recommended Action
+                </div>
+                <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+                  {selectedZone.suggestion}
+                </div>
               </div>
             </div>
+
+            <button 
+              className="btn-primary d-flex align-center justify-center gap-2" 
+              style={{ width: '100%', marginTop: 'auto', padding: '16px', fontSize: '1rem' }}
+              onClick={() => navigate('/simulation', { state: { selectedComponent: selectedZone.id } })}
+            >
+              Simulate This Component <ArrowRight size={18} />
+            </button>
           </div>
-
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-4)' }}>
-            <div>
-              <div className="text-muted" style={{ marginBottom: '4px' }}>Current Level</div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>{selectedZone.level}</div>
-            </div>
-
-            <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: 'var(--spacing-3)', borderRadius: 'var(--radius-md)' }}>
-              <div className="d-flex align-center gap-2" style={{ color: 'var(--color-high)', marginBottom: '8px', fontWeight: 600 }}>
-                <AlertTriangle size={16} /> Identified Cause
-              </div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-                {selectedZone.cause}
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: 'var(--spacing-3)', borderRadius: 'var(--radius-md)' }}>
-              <div className="d-flex align-center gap-2" style={{ color: 'var(--color-low)', marginBottom: '8px', fontWeight: 600 }}>
-                <Activity size={16} /> Quick Suggestion
-              </div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-                {selectedZone.suggestion}
-              </div>
-            </div>
-          </div>
-
-          <button 
-            className="btn-primary d-flex align-center justify-center gap-2" 
-            style={{ width: '100%', marginTop: 'auto', padding: '14px' }}
-            onClick={() => navigate('/analysis')}
-          >
-            Analyze This Zone <ArrowRight size={18} />
-          </button>
-        </div>
+        )}
       </div>
     </div>
   );
